@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChargeCalculator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">dispatch-manifest-hub</a> &gt; <a href="index.source.html" class="el_package">de.campusshop.dispatch.service</a> &gt; <span class="el_source">ChargeCalculator.java</span></div><h1>ChargeCalculator.java</h1><pre class="source lang-java linenums">package de.campusshop.dispatch.service;
+
+import de.campusshop.dispatch.model.Tariff;
+import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+/**
+ * Prices one parcel: {@code (baseFee + pricePerKg × weightKg) × (1 + fuelSurchargeRate)}, rounded
+ * half-up to two decimals. Uses formula in CW2 section 3.3. Uses BigDecimal throughout.
+ */
+@Component
+<span class="fc" id="L14">public class ChargeCalculator {</span>
+    /**
+     * applies the equation mentioned above. Rounds once after complete calculation.
+     * @param tariff pricing details returned for the parcel
+     * @param weightKg the parcel weight, kg
+     * @return charge rounded HALF_UP to 2dp
+     */
+    public BigDecimal charge(Tariff tariff, BigDecimal weightKg) {
+<span class="fc" id="L22">        BigDecimal weightCharge = tariff.pricePerKg().multiply(weightKg);</span>
+<span class="fc" id="L23">        BigDecimal preSupercharge = tariff.baseFee().add(weightCharge);</span>
+<span class="fc" id="L24">        BigDecimal superchargeMult = BigDecimal.ONE.add(tariff.fuelSurchargeRate());</span>
+
+<span class="fc" id="L26">        return preSupercharge.multiply(superchargeMult).setScale(2, RoundingMode.HALF_UP);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

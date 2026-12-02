@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>S3ManifestArchive.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">dispatch-manifest-hub</a> &gt; <a href="index.source.html" class="el_package">de.campusshop.dispatch.repository</a> &gt; <span class="el_source">S3ManifestArchive.java</span></div><h1>S3ManifestArchive.java</h1><pre class="source lang-java linenums">package de.campusshop.dispatch.repository;
+
+import de.campusshop.dispatch.config.DispatchProperties;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Repository;
+import software.amazon.awssdk.core.ResponseBytes;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.*;
+
+import java.util.Optional;
+
+/**
+ * S3 implementation of {@link ManifestArchive}. The bucket is pre-created by the environment; never
+ * create it here.
+ * Stores original manifest in S3, as required by CW2 section 4.1. Uses injected client and configured
+ * bucket. Bucket already created before app starts. This is selected when inmemory profile is not
+ * active.
+ */
+@Repository
+@Profile(&quot;!inmemory&quot;)
+public class S3ManifestArchive implements ManifestArchive {
+
+    private final S3Client s3;
+    private final String bucket;
+
+<span class="fc" id="L27">    public S3ManifestArchive(S3Client s3, DispatchProperties properties) {</span>
+<span class="fc" id="L28">        this.s3 = s3;</span>
+<span class="fc" id="L29">        this.bucket = properties.archive().bucket();</span>
+<span class="fc" id="L30">    }</span>
+
+    /** PutObject: the exact bytes, content type application/json. */
+    @Override
+    public void archive(String manifestKey, byte[] manifest) {
+        // service already built key so passes bytes straight to S3 so formatting and fields outside DTO are preserved
+<span class="fc" id="L36">        s3.putObject(</span>
+<span class="fc" id="L37">                PutObjectRequest.builder().bucket(bucket).key(manifestKey).contentType(&quot;application/json&quot;).build(),</span>
+<span class="fc" id="L38">                RequestBody.fromBytes(manifest));</span>
+<span class="fc" id="L39">    }</span>
+
+    /** GetObject: Reads the stored bytes, or returns empty when the key does not exist. */
+    @Override
+    public Optional&lt;byte[]&gt; fetch(String manifestKey) {
+        try {
+<span class="fc" id="L45">            ResponseBytes&lt;GetObjectResponse&gt; bytes = s3.getObjectAsBytes(</span>
+<span class="fc" id="L46">                    GetObjectRequest.builder().bucket(bucket).key(manifestKey).build());</span>
+
+<span class="fc" id="L48">            return Optional.of(bytes.asByteArray());</span>
+<span class="fc" id="L49">        } catch (NoSuchKeyException e) {</span>
+<span class="fc" id="L50">            return Optional.empty();</span>
+        }
+    }
+
+    /** Deletes the object for shipment deletion or failed registration cleanup */
+    @Override
+    public void remove(String manifestKey) {
+<span class="fc" id="L57">        s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(manifestKey).build());</span>
+<span class="fc" id="L58">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

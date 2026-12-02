@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ManifestMapper.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">dispatch-manifest-hub</a> &gt; <a href="index.source.html" class="el_package">de.campusshop.dispatch.mapper</a> &gt; <span class="el_source">ManifestMapper.java</span></div><h1>ManifestMapper.java</h1><pre class="source lang-java linenums">package de.campusshop.dispatch.mapper;
+
+import de.campusshop.dispatch.dto.ParcelCharge;
+import de.campusshop.dispatch.dto.ShipmentRecord;
+import de.campusshop.dispatch.dto.ShipmentSummary;
+import de.campusshop.dispatch.dto.TariffResponse;
+import de.campusshop.dispatch.model.RatedParcel;
+import de.campusshop.dispatch.model.ShipmentItem;
+import de.campusshop.dispatch.model.Tariff;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Converts tariff responses into internal model. Shipment data into response DTOs required by
+ * CW2 section 2.2. Service handles pricing and storage, this class class copies the results
+ * into the fields returned by the API.
+ */
+@Component
+<span class="fc" id="L21">public class ManifestMapper {</span>
+
+    /** External tariff JSON to the internal {@link Tariff}.
+     * Copies tariff fields needed for pricing (transitDays excluded because internal Tariff
+     * doesn't use it).
+     */
+    public Tariff toTariff(TariffResponse response) {
+<span class="fc" id="L28">        return new  Tariff(</span>
+<span class="fc" id="L29">                response.tariffCode(),</span>
+<span class="fc" id="L30">                response.serviceName(),</span>
+<span class="fc" id="L31">                response.baseFee(),</span>
+<span class="fc" id="L32">                response.pricePerKg(),</span>
+<span class="fc" id="L33">                response.fuelSurchargeRate()</span>
+        );
+    }
+
+    /** Builds response for one parcel. For an UNRATED parcel all tariff fields and the
+     * charge are null.
+     */
+    public ParcelCharge toParcelCharge(RatedParcel parcel) {
+<span class="fc" id="L41">        Tariff tariff = parcel.tariff();</span>
+
+        // keep parcel details even if tariff not found, unavailable charges are null
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (tariff == null) {</span>
+<span class="fc" id="L45">            return new  ParcelCharge(</span>
+<span class="fc" id="L46">                    parcel.parcelNo(),</span>
+<span class="fc" id="L47">                    parcel.tariffCode(),</span>
+                    null,
+<span class="fc" id="L49">                    parcel.weightKg(),</span>
+                    null,
+                    null,
+                    null,
+                    null,
+<span class="fc" id="L54">                    parcel.rating()</span>
+            );
+        }
+
+<span class="fc" id="L58">        return new ParcelCharge(</span>
+<span class="fc" id="L59">                parcel.parcelNo(),</span>
+<span class="fc" id="L60">                parcel.tariffCode(),</span>
+<span class="fc" id="L61">                tariff.serviceName(),</span>
+<span class="fc" id="L62">                parcel.weightKg(),</span>
+<span class="fc" id="L63">                tariff.baseFee(),</span>
+<span class="fc" id="L64">                tariff.pricePerKg(),</span>
+<span class="fc" id="L65">                tariff.fuelSurchargeRate(),</span>
+<span class="fc" id="L66">                parcel.charge(),</span>
+<span class="fc" id="L67">                parcel.rating()</span>
+        );
+    }
+
+    /** Builds the full registration response from stored shipment summary and all parcels */
+    public ShipmentRecord toRecord(ShipmentItem item, List&lt;RatedParcel&gt; parcels) {
+        // converts each parcel into its response DTO, keeping anifest order
+<span class="fc" id="L74">        List&lt;ParcelCharge&gt; parcelCharges = parcels.stream()</span>
+<span class="fc" id="L75">                .map(this::toParcelCharge)</span>
+<span class="fc" id="L76">                .toList();</span>
+
+<span class="fc" id="L78">        return new ShipmentRecord(</span>
+<span class="fc" id="L79">                item.shipmentRef(),</span>
+<span class="fc" id="L80">                item.manifestNo(),</span>
+<span class="fc" id="L81">                item.carrierId(),</span>
+<span class="fc" id="L82">                item.dispatchDate(),</span>
+<span class="fc" id="L83">                item.registeredAt(),</span>
+<span class="fc" id="L84">                item.state(),</span>
+<span class="fc" id="L85">                item.parcelCount(),</span>
+<span class="fc" id="L86">                item.totalCharge(),</span>
+<span class="fc" id="L87">                item.manifestKey(),</span>
+                parcelCharges
+        );
+    }
+
+    /** Builds the response used by the shipment lookup adn carrier listing. Contains stored
+     * shipment fields without individual parcels */
+    public ShipmentSummary toSummary(ShipmentItem item) {
+<span class="fc" id="L95">        return new ShipmentSummary(</span>
+<span class="fc" id="L96">                item.shipmentRef(),</span>
+<span class="fc" id="L97">                item.manifestNo(),</span>
+<span class="fc" id="L98">                item.carrierId(),</span>
+<span class="fc" id="L99">                item.dispatchDate(),</span>
+<span class="fc" id="L100">                item.registeredAt(),</span>
+<span class="fc" id="L101">                item.state(),</span>
+<span class="fc" id="L102">                item.parcelCount(),</span>
+<span class="fc" id="L103">                item.totalCharge(),</span>
+<span class="fc" id="L104">                item.manifestKey()</span>
+        );
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

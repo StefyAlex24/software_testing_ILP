@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ShipmentQueryService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">dispatch-manifest-hub</a> &gt; <a href="index.source.html" class="el_package">de.campusshop.dispatch.service</a> &gt; <span class="el_source">ShipmentQueryService.java</span></div><h1>ShipmentQueryService.java</h1><pre class="source lang-java linenums">package de.campusshop.dispatch.service;
+
+import de.campusshop.dispatch.dto.ShipmentSummary;
+import de.campusshop.dispatch.exception.ShipmentNotFoundException;
+import de.campusshop.dispatch.mapper.ManifestMapper;
+import de.campusshop.dispatch.model.ShipmentItem;
+import de.campusshop.dispatch.repository.ManifestArchive;
+import de.campusshop.dispatch.repository.ShipmentRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * Read and delete operations on registered shipments through repository interfaces.
+ * Unknown shipments end in {@code ShipmentNotFoundException} (404).
+ *
+ * Deletion Policy - The implementation will delete both shipment item in DynamoDB and delete the
+ * raw manifest in S3. The controller will return `204 No Content` after deletion.
+ */
+@Service
+public class ShipmentQueryService {
+
+<span class="fc" id="L25">    private static final Logger log = LoggerFactory.getLogger(ShipmentQueryService.class);</span>
+
+    private final ShipmentRepository shipments;
+    private final ManifestArchive archive;
+    private final ManifestMapper mapper;
+
+<span class="fc" id="L31">    public ShipmentQueryService(ShipmentRepository shipments, ManifestArchive archive, ManifestMapper mapper) {</span>
+<span class="fc" id="L32">        this.shipments = shipments;</span>
+<span class="fc" id="L33">        this.archive = archive;</span>
+<span class="fc" id="L34">        this.mapper = mapper;</span>
+<span class="fc" id="L35">    }</span>
+
+    /** Stored Shipment summary is returned
+     * @throws ShipmentNotFoundException if shipment does not exist
+     */
+    public ShipmentSummary find(String shipmentRef) {
+<span class="fc" id="L41">        return shipments.get(shipmentRef)</span>
+<span class="fc" id="L42">                .map(mapper::toSummary)</span>
+<span class="fc" id="L43">                .orElseThrow(() -&gt; new ShipmentNotFoundException(shipmentRef));</span>
+    }
+
+    /** Returns carrier's shipment summaries in oldest dispatch date order. Repository
+     * provides ordering and this method maps the results
+     */
+    public List&lt;ShipmentSummary&gt; listByCarrier(String carrierId) {
+        // keep order while converting items into response DTOs
+<span class="fc" id="L51">        return shipments.listByCarrier(carrierId).stream()</span>
+<span class="fc" id="L52">                .map(mapper::toSummary)</span>
+<span class="fc" id="L53">                .toList();</span>
+    }
+
+    /** Finds S£ key and returns archived bytes
+     * @throws ShipmentNotFoundException if shipment or archive is missing
+     */
+    public byte[] manifest(String shipmentRef) {
+<span class="fc" id="L60">        ShipmentItem shipment = shipments.get(shipmentRef).orElseThrow(() -&gt; new ShipmentNotFoundException(shipmentRef));</span>
+
+<span class="fc" id="L62">        return archive.fetch(shipment.manifestKey()).orElseThrow(() -&gt; new ShipmentNotFoundException(shipmentRef));</span>
+   }
+
+   /** Delete both archived manifest and shipment item
+    * @throws ShipmentNotFoundException if shipment doesn't exist
+    */
+    public void delete(String shipmentRef) {
+<span class="fc" id="L69">        ShipmentItem shipment = shipments.get(shipmentRef).orElseThrow(() -&gt; new ShipmentNotFoundException(shipmentRef));</span>
+
+        // remove archive first, if throws then summary still available
+<span class="fc" id="L72">        archive.remove(shipment.manifestKey());</span>
+<span class="fc" id="L73">        shipments.remove(shipmentRef);</span>
+
+<span class="fc" id="L75">        log.info(&quot;Shipment shipmentRef={} manifestNo={} has been deleted&quot;,  shipmentRef, shipment.manifestNo());</span>
+<span class="fc" id="L76">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

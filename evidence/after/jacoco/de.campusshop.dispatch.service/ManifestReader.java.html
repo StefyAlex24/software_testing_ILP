@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ManifestReader.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">dispatch-manifest-hub</a> &gt; <a href="index.source.html" class="el_package">de.campusshop.dispatch.service</a> &gt; <span class="el_source">ManifestReader.java</span></div><h1>ManifestReader.java</h1><pre class="source lang-java linenums">package de.campusshop.dispatch.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import de.campusshop.dispatch.dto.DispatchManifest;
+import de.campusshop.dispatch.exception.ManifestValidationException;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.util.List;
+
+/**
+ * Parses and validates the raw request bytes. The controller keeps the bytes for the archive and
+ * passes them here, so the archived manifest is never a re-serialised DTO.
+ */
+@Component
+public class ManifestReader {
+
+    private final ObjectMapper objectMapper;
+    private final Validator validator;
+
+<span class="fc" id="L23">    public ManifestReader(ObjectMapper objectMapper, Validator validator) {</span>
+<span class="fc" id="L24">        this.objectMapper = objectMapper;</span>
+<span class="fc" id="L25">        this.validator = validator;</span>
+<span class="fc" id="L26">    }</span>
+
+    /**
+     * Reads a manifest and rejects missing or invalid required values.
+     *
+     * @throws IOException when the bytes cannot be read as a manifest
+     * @throws ManifestValidationException when the manifest is null or invalid
+     */
+    public DispatchManifest read(byte[] body) throws IOException {
+<span class="fc" id="L35">        DispatchManifest manifest = objectMapper.readValue(body, DispatchManifest.class);</span>
+
+        // JSON null parses successfully, but there is no manifest to validate.
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (manifest == null) {</span>
+<span class="fc" id="L39">            throw new ManifestValidationException(</span>
+<span class="fc" id="L40">                    List.of(&quot;manifest: must not be null&quot;)</span>
+            );
+        }
+
+<span class="fc" id="L44">        List&lt;String&gt; violations = validator.validate(manifest).stream()</span>
+<span class="fc" id="L45">                .map(ManifestReader::describe)</span>
+<span class="fc" id="L46">                .sorted()</span>
+<span class="fc" id="L47">                .toList();</span>
+
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (!violations.isEmpty()) {</span>
+<span class="fc" id="L50">            throw new ManifestValidationException(violations);</span>
+        }
+
+<span class="fc" id="L53">        return manifest;</span>
+    }
+
+    /** Includes the field path so the caller can identify the invalid value. */
+    private static String describe(ConstraintViolation&lt;DispatchManifest&gt; violation) {
+<span class="fc" id="L58">        return violation.getPropertyPath() + &quot;: &quot; + violation.getMessage();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

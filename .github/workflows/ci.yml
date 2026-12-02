@@ -1,0 +1,42 @@
+name: CI Verification
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  test-and-coverage:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Start LocalStack and initialize AWS resources
+        run: |
+          docker compose up -d localstack aws-init
+          docker compose wait aws-init
+
+      - name: Run full test suite and JaCoCo coverage
+        run: bash mvnw -B clean verify
+
+      - name: Upload Surefire and JaCoCo reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-and-coverage-reports
+          path: |
+            target/surefire-reports/
+            target/site/jacoco/
+
+      - name: Tear down LocalStack
+        if: always()
+        run: docker compose down

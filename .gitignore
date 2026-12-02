@@ -1,0 +1,24 @@
+# Build outputs
+target/
+*.war
+*.tar
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local files
+portfolio-context.zip
+README.pdf
+
+# ILP submission scripts
+/check_submission.sh
+
+# Documentation in progress
+/docs/
+/portfolio/
