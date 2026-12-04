@@ -1,4 +1,4 @@
-# Informatics Large Practical Coursework 2: Dispatch Manifest Hub
+# Informatics Large Practical Coursework 2: CampusShop DataHub Dispatch Manifest Hub
 
 This repository contains my Spring Boot service for ILP Coursework 2. It accepts a carrier's dispatch manifest, calculates charges for parcels and registers a shipment, as instructed by the coursework specification.
 
