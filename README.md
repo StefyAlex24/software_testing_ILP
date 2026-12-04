@@ -86,7 +86,7 @@ The tests cover pricing, validation, tariff lookups, registration, storage and t
 | `aws/`                               | Setup for the local S3 bucket and DynamoDB table |
 | `docker-compose.yml`                 | Local services                                   |
 | `pom.xml`                            | Maven dependencies and build settings            |
-
+- The Supporting Documents folder is evidence for the Software Testing Portfolio
 ## Notes
 
 - This repository only contains the finalised coursework 2 for ILP, since it adds more functionality and complexity than coursework 1
